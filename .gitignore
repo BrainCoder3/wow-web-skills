@@ -1,0 +1,5 @@
+node_modules/
+__pycache__/
+*.pyc
+.wow-build/gates-report.json
+.wow-build/reports/

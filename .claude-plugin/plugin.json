@@ -1,0 +1,10 @@
+{
+  "name": "wow-web",
+  "version": "1.0.0",
+  "description": "Build beautiful, human-looking, secure Next.js sites with a multi-agent team: art direction first, anti-'vibe-coded' design rules, clean architecture, OWASP-grade security, and a verification loop that opens the real site in a browser, critiques screenshots, clicks every interaction and attacks the running app.",
+  "author": { "name": "BrainCoder3" },
+  "homepage": "https://github.com/BrainCoder3/wow-web-skills",
+  "repository": "https://github.com/BrainCoder3/wow-web-skills",
+  "license": "MIT",
+  "keywords": ["nextjs", "react", "design", "frontend", "security", "accessibility", "vibe-coding", "ui", "playwright", "owasp"]
+}

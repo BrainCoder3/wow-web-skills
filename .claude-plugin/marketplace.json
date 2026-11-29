@@ -1,0 +1,14 @@
+{
+  "name": "wow-web-skills",
+  "owner": { "name": "BrainCoder3" },
+  "description": "Skills that make AI-built Next.js sites beautiful, distinctive, accessible, fast and secure - and verified in a real browser.",
+  "plugins": [
+    {
+      "name": "wow-web",
+      "source": "./",
+      "description": "Conductor + design, Next.js architecture, security and browser-verification skills with 8 specialised agents (art director, copywriter, implementer, security reviewer, design critic, browser QA, red team, accessibility/performance auditor).",
+      "category": "development",
+      "tags": ["nextjs", "react", "design", "security", "accessibility", "testing"]
+    }
+  ]
+}

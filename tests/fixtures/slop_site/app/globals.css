@@ -1,0 +1,4 @@
+body { font-family: Inter, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+button { outline: none; transition: width 0.3s; }
+.card { animation: fade 1s; }
+@keyframes fade { from { opacity: 0 } to { opacity: 1 } }

@@ -1,0 +1,40 @@
+/* wow-design motion: transform/opacity only, shared easings (tokens.css), reduced-motion safe. */
+
+/* Entrance (use sparingly: one signature sequence, not every block) */
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.rise-in { animation: rise-in var(--dur-4) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+/* Scroll-driven reveal (native, no JS). Falls back to visible content where unsupported. */
+@supports (animation-timeline: view()) {
+  .reveal-on-scroll { animation: rise-in linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+}
+
+/* Interaction feedback */
+.btn { transition: transform var(--dur-1) var(--ease-out), background-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out); }
+.btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
+.btn:active { transform: translateY(0) scale(0.98); box-shadow: var(--shadow-1); }
+.link-grow { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--dur-3) var(--ease-out); }
+.link-grow:hover, .link-grow:focus-visible { background-size: 100% 1px; }
+
+/* Skeleton (matches final layout; subtle) */
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%) 0 0 / 200% 100%; animation: shimmer 1.6s linear infinite; border-radius: var(--radius-2); }
+
+/* Accordion without animating height: grid rows */
+.collapse { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-3) var(--ease-in-out); }
+.collapse[data-open="true"] { grid-template-rows: 1fr; }
+.collapse > * { overflow: hidden; }
+
+/* Route transitions (View Transitions API) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: 160ms var(--ease-in) both fade-out; }
+::view-transition-new(root) { animation: 280ms var(--ease-out) both fade-in; }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* Reduced motion: remove movement, keep state changes instant and clear. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .rise-in, .reveal-on-scroll { animation: none; opacity: 1; transform: none; }
+  @view-transition { navigation: none; }
+}

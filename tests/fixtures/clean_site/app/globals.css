@@ -1,0 +1,11 @@
+:root {
+  --bg: oklch(0.98 0.01 85); --fg: oklch(0.2 0.02 60); --accent: oklch(0.62 0.19 35); --muted: oklch(0.55 0.02 60);
+  --surface: oklch(0.95 0.015 85); --border: oklch(0.88 0.015 85); --radius: 0.5rem;
+  --step-0: clamp(1rem, 0.95rem + 0.3vw, 1.125rem); --step-3: clamp(2rem, 1.4rem + 3vw, 4rem);
+  --space-1: 0.5rem; --space-2: 1rem; --space-3: 2rem; --ease-out: cubic-bezier(0.22, 1, 0.36, 1); --dur-2: 240ms;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body), system-ui, sans-serif; }
+h1 { font-family: var(--font-display), serif; font-size: var(--step-3); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.reveal { transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .reveal { transition: none; } }
