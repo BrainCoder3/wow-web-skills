@@ -26,7 +26,7 @@ class SlopSiteTests(unittest.TestCase):
         for rule in ("DSG001", "DSG002", "DSG003", "DSG004", "DSG005", "DSG006", "DSG007", "DSG008", "DSG009", "DSG012",
                      "A11Y001", "A11Y002", "A11Y004", "A11Y005", "A11Y006", "A11Y008",
                      "SEC001", "SEC002", "SEC003", "SEC004", "SEC005", "SEC006", "SEC007", "SEC008", "SEC009", "SEC010", "SEC011", "SEC012", "SEC014", "SEC015", "SEC017",
-                     "PERF001", "PERF003", "PERF004", "PERF005", "PERF006", "ARCH003", "ARCH005"):
+                     "PERF001", "PERF003", "PERF004", "PERF005", "PERF006", "PERF007", "ARCH003", "SEC019", "SEC020", "A11Y009", "ARCH005"):
             self.assertIn(rule, found, rule)
 
     def test_score_is_low_and_grade_reflects_it(self):
@@ -99,6 +99,30 @@ class RuleDetailTests(unittest.TestCase):
     def test_redirect_with_validation_is_accepted(self):
         root = self.make({"app/r.ts": "export function go(searchParams){ const n = searchParams.get('next'); if (!n.startsWith('/')) return; redirect(searchParams.get('next')) }\n"})
         self.assertNotIn("SEC012", {f.rule for f in scan.scan(root)})
+
+    def test_leftmost_xff_is_flagged_and_x_real_ip_is_not(self):
+        bad = self.make({"app/a.ts": "export const ip = (h) => h.get('x-forwarded-for')?.split(',')[0]\n"})
+        good = self.make({"app/a.ts": "export const ip = (h) => h.get('x-real-ip')\n"})
+        self.assertIn("SEC019", {f.rule for f in scan.scan(bad)})
+        self.assertNotIn("SEC019", {f.rule for f in scan.scan(good)})
+
+    def test_formdata_into_strict_schema_needs_the_action_key_filter(self):
+        bad = self.make({"app/a.ts": "'use server'\nconst s = z.strictObject({a: z.string()})\nexport async function f(fd: FormData){ return s.parse(Object.fromEntries(fd)) }\n"})
+        good = self.make({"app/a.ts": "'use server'\nconst s = z.strictObject({a: z.string()})\nexport async function f(fd: FormData){ const raw = Object.fromEntries([...fd].filter(([k]) => !k.startsWith('$ACTION_'))); return s.parse(raw) }\n"})
+        self.assertIn("SEC020", {f.rule for f in scan.scan(bad)})
+        self.assertNotIn("SEC020", {f.rule for f in scan.scan(good)})
+
+    def test_skip_link_must_be_able_to_show_on_focus(self):
+        bad = self.make({"app/layout.tsx": "export default function L(){return <a href=\"#main\" className=\"visually-hidden\">Skip</a>}\n"})
+        good = self.make({"app/layout.tsx": "export default function L(){return <a href=\"#main\" className=\"skip-link\">Skip</a>}\n"})
+        self.assertIn("A11Y009", {f.rule for f in scan.scan(bad)})
+        self.assertNotIn("A11Y009", {f.rule for f in scan.scan(good)})
+
+    def test_static_params_need_dynamic_params_false(self):
+        bad = self.make({"app/shop/[slug]/page.tsx": "export function generateStaticParams(){return []}\n"})
+        good = self.make({"app/shop/[slug]/page.tsx": "export const dynamicParams = false\nexport function generateStaticParams(){return []}\n"})
+        self.assertIn("PERF007", {f.rule for f in scan.scan(bad)})
+        self.assertNotIn("PERF007", {f.rule for f in scan.scan(good)})
 
     def test_bad_usage_exit_code(self):
         with contextlib.redirect_stderr(io.StringIO()):

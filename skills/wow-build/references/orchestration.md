@@ -30,4 +30,7 @@ Same failing set 3 times -> change strategy (smaller step, different approach, a
 | Agents' servers collide | Same port | One port per agent in the brief |
 | Verifier says "looks great" without evidence | No screenshots | Report contract requires evidence; reject reports without it |
 | Critic anchored on builder's intent | Same agent / shared context | Always a fresh agent for critique and final acceptance |
+| Parallel `next build` fail with 'another build is running' / EBUSY | Same `.next` dir | `NEXT_DIST_DIR=.next-<agent>` per agent (next.config `distDir`), one port each; delete a stale lock dir; a build takes minutes on a loaded machine |
+| `npm install` hangs or leaves `node_modules/.bin` empty | Interrupted/slow install | Run it in the background to completion once, then verify `node_modules/.bin/next` exists before agents start building |
+| Perf numbers swing 2-7x between runs | Other agents/browsers loading the machine | Run the perf audit alone; keep best-of-N and flag contamination |
 | Playwright can't run | Browsers not installed / sandbox | Use the browser tool; else list unverified checks honestly |

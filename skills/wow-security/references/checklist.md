@@ -8,6 +8,10 @@ Legend: scanner rule ids in brackets (`wow-verify/scripts/scan.py`).
 - [ ] **Route Handlers**: authenticated or intentionally public; mutating verbs validate with a schema and authorize the object; webhooks verify signatures with `timingSafeEqual` and a timestamp tolerance [SEC006].
 - [ ] **Proxy/middleware** only for redirects/header injection/optimistic filtering; matcher reviewed; every protected path re-checked in the handler/DAL.
 - [ ] No endpoint left public "because only the page calls it": if no external client needs it, call the DAL from the Server Component and delete the handler.
+- [ ] **Hard-load test of every form**: Next.js adds hidden `$ACTION_*` inputs on hard page loads; a strict schema must ignore them (`assets/form-data.ts`) and a real-browser test must submit each form after `page.goto` [SEC020].
+- [ ] **Body size**: `serverActions.bodySizeLimit` small (8kb default; parsing precedes any limiter) + edge/WAF limits on body size, field count and request rate.
+- [ ] **Client IP**: never the leftmost `x-forwarded-for`; platform header or right-most trusted hop (`assets/client-ip.ts`); no shared 'unknown' bucket; global ceiling per action [SEC019].
+- [ ] **Closed slug sets**: `dynamicParams = false` so unknown URLs are not rendered and cached forever [PERF007]; `APP_ORIGIN` required in production (no localhost fallback in sitemap/canonical/OG).
 - [ ] Draft Mode enable handler authenticates the caller / validates a shared secret and the content id [CWE-862].
 - [ ] Revalidation handlers (`revalidatePath/Tag`) authenticated, targets constrained.
 

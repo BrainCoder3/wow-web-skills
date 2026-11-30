@@ -4,7 +4,7 @@ description: Use when designing or restyling any website or web app UI - landing
 license: MIT
 compatibility: Framework-agnostic rules; the assets (tokens.css, motion.css) target Next.js/React with plain CSS or Tailwind v4. Works in Claude Code and any Agent Skills client.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: BrainCoder3
   sources: "Lindgaard et al. first-impression research; WCAG 2.2 AA; Core Web Vitals; Material 3 motion tokens; published 2026 'AI tell' audits (see references/sources.md)"
 ---

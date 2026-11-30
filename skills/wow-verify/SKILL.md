@@ -4,7 +4,7 @@ description: Use to verify a Next.js/React site or web app the way a demanding h
 license: MIT
 compatibility: Needs Node 20+ and Playwright (npm i -D playwright @axe-core/playwright; npx playwright install chromium) OR a browser tool available to the agent (Claude in Chrome / built-in browser). scan.py needs Python 3.9+ (stdlib only). Works in Claude Code and any Agent Skills client.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: BrainCoder3
 ---
 
@@ -24,6 +24,14 @@ Code review cannot tell you whether a page is beautiful, whether the menu opens 
 - **Claude in Chrome / built-in browser tools** (preferred for the critic and QA agents: they can look, click and read the DOM). Use screenshots at the four sizes, `read_page`/`find` for structure, console and network readers.
 - **Playwright** (`browser_check.mjs`, `assets/e2e.spec.ts`) for repeatable automation and CI.
 - If no browser is available, say so explicitly and list the visual/interaction checks you could NOT do; never claim "looks great".
+
+## Rules learned from real runs
+- **Test forms after a HARD page load** (`page.goto(url)`, fill, submit), not only after client-side navigation: framework-added hidden fields made every valid submission fail while demos and unit tests passed.
+- **One port (and one build dir) per agent**; never run performance checks while other agents hammer the same server or the machine is loaded (LCP/TBT/INP were 2-7x slower and CLS spuriously high). Run the perf audit alone, on an idle host, and re-run if numbers look contaminated.
+- **If the browser pane is hidden, screenshots time out**: use Playwright with the installed Chrome (`WOW_BROWSER_CHANNEL=chrome`) instead of waiting.
+- **The critic must watch the signature animation frame by frame** (CDP animation events or screenshots every 150 ms from navigation start): a finished state in a screenshot proves nothing about the motion.
+- Contrast must be MEASURED (computed colors, composited alpha), in both themes, for every token pair actually used.
+- Budgets: JS per route has a framework floor (~120-145 KB gzip with Next 16 + React 19); state the floor in the brief rather than copying 80-100 KB targets from folklore, then spend the rest deliberately.
 
 ## Loop
 scan -> fix -> build -> machine pass -> critique -> fix -> interaction walkthrough -> fix -> attack -> fix -> **repeat with fresh agents** until: scanner clean at MEDIUM, machine pass has no critical/serious, rubric >= 4/5 on every line, matrix complete with evidence, attacks all fail. Keep `.wow-build/LEDGER.md` (findings, owner, status, evidence screenshots) so progress survives context loss. Same failure three times -> change approach; two approach changes -> escalate with evidence.

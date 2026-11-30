@@ -4,7 +4,7 @@ description: Use when building, changing or reviewing a Next.js (App Router) app
 license: MIT
 compatibility: Next.js 15/16 App Router (Proxy = former middleware), React 19, TypeScript. Assets are copy-paste modules. Works in Claude Code and any Agent Skills client.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: BrainCoder3
   standards: "OWASP Next.js Security Cheat Sheet; Next.js Data Security and CSP guides; OWASP ASVS/Top 10 2021; CWE"
 ---

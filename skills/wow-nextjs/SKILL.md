@@ -4,7 +4,7 @@ description: Use when scaffolding, structuring or writing Next.js (App Router, T
 license: MIT
 compatibility: Next.js 15/16 App Router, React 19, TypeScript strict, Node 20+. Tailwind v4 or plain CSS tokens. Works in Claude Code and any Agent Skills client.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: BrainCoder3
 ---
 

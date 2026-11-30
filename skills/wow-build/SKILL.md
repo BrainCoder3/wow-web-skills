@@ -4,7 +4,7 @@ description: Use to build, redesign or vibe-code any website or web app frontend
 license: MIT
 compatibility: Next.js 15/16 App Router + React 19 + TypeScript. Needs Node 20+; Python 3.9+ for the scanner/gates; Playwright or a browser tool for verification. Works in Claude Code and any Agent Skills client (agents degrade to sequential roles when no agent tool exists).
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: BrainCoder3
 ---
 

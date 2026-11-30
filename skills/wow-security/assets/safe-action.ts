@@ -2,11 +2,12 @@
 // A Server Action is a public POST endpoint: authenticate, validate, rate limit, authorize the object, return minimal data.
 import 'server-only'
 import { z } from 'zod'
-import { headers } from 'next/headers'
 import { requireSession, AuthError, type Session } from '@/lib/dal'
 import { rateLimit } from '@/lib/rate-limit'
+import { clientIp } from '@/lib/client-ip'
+import { formDataToObject } from '@/lib/form-data'
 
-type Ctx<Auth extends boolean> = { session: Auth extends true ? Session : Session | null; ip: string }
+type Ctx<Auth extends boolean> = { session: Auth extends true ? Session : Session | null; ip: string | null }
 type Result<T> = { ok: true; data: T } | { ok: false; error: 'invalid' | 'unauthenticated' | 'forbidden' | 'rate_limited' | 'server'; fields?: Record<string, string[] | undefined> }
 
 export function safeAction<S extends z.ZodTypeAny, T, Auth extends boolean = true>(opts: {
@@ -17,14 +18,14 @@ export function safeAction<S extends z.ZodTypeAny, T, Auth extends boolean = tru
 }) {
   return async (raw: unknown): Promise<Result<T>> => {
     try {
-      const h = await headers()
-      const ip = (h.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim()
+      const ip = await clientIp() // trusted source only (see client-ip.ts): never the leftmost x-forwarded-for
       const session = (opts.auth ?? true) ? await requireSession() : null
       if (opts.limit) {
-        const id = `${opts.limit.key}:${session?.userId ?? ip}`
+        const id = `${opts.limit.key}:${session?.userId ?? ip ?? 'global'}` // unknown IP => one LOW global bucket, never a shared 'unknown' of unlimited size
         if (!(await rateLimit(id, opts.limit.max, opts.limit.windowSec)).ok) return { ok: false, error: 'rate_limited' }
       }
-      const parsed = opts.schema.safeParse(raw)           // use z.strictObject(...) in schemas to reject unknown keys
+      const input = raw instanceof FormData ? formDataToObject(raw) : raw // drops framework $ACTION_* fields before the strict parse
+      const parsed = opts.schema.safeParse(input)           // use z.strictObject(...) in schemas to reject unknown keys
       if (!parsed.success) return { ok: false, error: 'invalid', fields: parsed.error.flatten().fieldErrors as Record<string, string[]> }
       const data = await opts.handler(parsed.data, { session, ip } as Ctx<Auth>)
       return { ok: true, data }

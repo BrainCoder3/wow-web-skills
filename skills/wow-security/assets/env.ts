@@ -6,7 +6,8 @@ const serverSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   DATABASE_URL: z.string().url(),
   SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 random characters'),
-  APP_ORIGIN: z.string().url(),                       // canonical public origin, used for redirects/CORS/Origin checks
+  APP_ORIGIN: z.string().url(),                       // canonical public origin (metadataBase, sitemap, OG, canonical): REQUIRED in production, no localhost fallback
+  TRUSTED_PROXY_COUNT: z.coerce.number().int().min(0).default(0), // proxies you control in front of Next.js (see client-ip.ts)
   ALLOWED_ORIGINS: z.string().optional(),
   RATE_LIMIT_REDIS_URL: z.string().url().optional(),  // required in production when running more than one instance
 })

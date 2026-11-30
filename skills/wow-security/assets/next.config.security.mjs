@@ -35,6 +35,7 @@ if (!isDev && allowedOrigins.length === 0) {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next', // parallel agents/builds use separate dirs (concurrent builds in one dir lock/corrupt each other)
   poweredByHeader: false,
   productionBrowserSourceMaps: false,        // do not publish original sources
   reactStrictMode: true,
@@ -52,7 +53,7 @@ const nextConfig = {
     serverActions: {
       // only trusted application/proxy origins; the same-origin case needs no entry
       allowedOrigins,
-      bodySizeLimit: '1mb',                 // raise only for upload actions, deliberately
+      bodySizeLimit: '8kb',                 // body parsing happens BEFORE any limiter: keep it tiny (a 100 KB multipart with hundreds of fields stalled the event loop); raise only for upload actions, deliberately
     },
   },
 }

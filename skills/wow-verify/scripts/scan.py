@@ -53,6 +53,7 @@ RULES = {
     "A11Y006": ("MEDIUM", "a11y", "Animations present but no prefers-reduced-motion handling", "Honor prefers-reduced-motion: reduce (CSS media query or useReducedMotion)."),
     "A11Y007": ("LOW", "a11y", "Positive tabIndex", "Use tabIndex 0 or -1 only; fix DOM order instead."),
     "A11Y008": ("LOW", "a11y", "Icon-only button/link without accessible name", "Add aria-label or visually hidden text."),
+    "A11Y009": ("MEDIUM", "a11y", "Skip link uses visually-hidden: it never becomes visible on focus", "Use a skip-link style that un-clips on :focus-visible and give <main> tabIndex={-1} (WCAG 2.4.1/2.4.7)."),
     # --- security ---------------------------------------------------------------------------------------------------------
     "SEC001": ("HIGH", "security", "dangerouslySetInnerHTML without sanitisation", "Render text via React; if HTML is unavoidable sanitise with a vetted library on the server and keep a strict CSP."),
     "SEC002": ("HIGH", "security", "Secret-looking value exposed through NEXT_PUBLIC_", "NEXT_PUBLIC_ values are shipped to every browser; keep secrets server-side."),
@@ -72,6 +73,8 @@ RULES = {
     "SEC016": ("MEDIUM", "security", "CSP allows 'unsafe-eval' or wildcard sources in production", "Use nonce/hash + 'strict-dynamic'; 'unsafe-eval' only in development."),
     "SEC017": ("MEDIUM", "security", "Wildcard CORS (Access-Control-Allow-Origin: *) or allowedOrigins wildcard", "List exact origins; never wildcard with credentials."),
     "SEC018": ("LOW", "security", "Sensitive module without the server-only guard", "import 'server-only' in modules that touch secrets/DB so they can never reach a Client Component."),
+    "SEC019": ("MEDIUM", "security", "Client IP taken from the leftmost x-forwarded-for value (client-controlled)", "Use the platform's trusted client-IP header or the right-most trusted hop; never key a rate limit on a spoofable header; never share an 'unknown' bucket."),
+    "SEC020": ("HIGH", "security", "FormData spread into a strict schema without removing the framework $ACTION_ fields", "Next.js adds hidden $ACTION_* inputs on hard page loads: drop keys starting with $ACTION_ (or pick an allow-list) before z.strictObject, and test the form after a hard page load in a real browser."),
     # --- performance ------------------------------------------------------------------------------------------------------------
     "PERF001": ("LOW", "perf", "Raw <img> instead of next/image", "Use next/image (sizes, priority for LCP, modern formats)."),
     "PERF002": ("LOW", "perf", "Fonts loaded from a <link>/@import instead of next/font", "Use next/font (self-hosted, no layout shift)."),
@@ -79,6 +82,7 @@ RULES = {
     "PERF004": ("LOW", "perf", "Heavy library import (moment, full lodash)", "Use date-fns/Intl or per-method imports."),
     "PERF005": ("LOW", "perf", "Client-side data fetch in useEffect for initial render data", "Fetch in a Server Component or with a data library with caching."),
     "PERF006": ("LOW", "perf", "Animating layout properties (width/height/top/left) in CSS keyframes/transitions", "Animate transform and opacity only."),
+    "PERF007": ("MEDIUM", "perf", "generateStaticParams on a closed set without dynamicParams = false", "Unknown slugs would be rendered and cached forever (render amplification): export const dynamicParams = false."),
     # --- code quality --------------------------------------------------------------------------------------------------------------
     "ARCH001": ("LOW", "code", "File longer than 400 lines", "Split by responsibility (feature folder: ui / hooks / server / types)."),
     "ARCH002": ("LOW", "code", "Many 'any' types", "Type the data (zod schemas + inferred types)."),
@@ -702,6 +706,60 @@ def rule_tabindex(proj: Project) -> list:
     return regex_rule("A11Y007", r"tabIndex=\{?[\"']?[1-9]", only=lambda p: p.endswith((".tsx", ".jsx")))(proj)
 
 
+def rule_xff_leftmost(proj: Project) -> list:
+    out = []
+    rx = re.compile(r"x-forwarded-for[^\n]{0,160}?split\(\s*[\"']\s*,\s*[\"']\s*\)\s*\[\s*0\s*\]", re.I)
+    for path, text in proj.files.items():
+        if _is_test(path) or not _is_code(path):
+            continue
+        for m in rx.finditer(text):
+            out.append(Finding("SEC019", path, line_of(text, m.start()), m.group(0)[:80]))
+    return out
+
+
+def rule_formdata_strict(proj: Project) -> list:
+    out = []
+    for path, text in proj.files.items():
+        if _is_test(path) or not _is_code(path):
+            continue
+        if not re.search(r"Object\.fromEntries\(\s*[A-Za-z_]\w*\s*\)", text):
+            continue
+        if not re.search(r"strictObject|\.strict\(\)", text + _sibling_schema_text(proj, path)):
+            continue
+        if re.search(r"\$ACTION|startsWith\(\s*[\"']\$", text):
+            continue
+        m = re.search(r"Object\.fromEntries\(", text)
+        out.append(Finding("SEC020", path, line_of(text, m.start()), "Object.fromEntries(formData) into a strict schema"))
+    return out
+
+
+def _sibling_schema_text(proj: Project, path: str) -> str:
+    folder = os.path.dirname(path)
+    return " ".join(t for p, t in proj.files.items() if os.path.dirname(p) == folder and p != path and _is_code(p))
+
+
+def rule_skip_link(proj: Project) -> list:
+    out = []
+    rx = re.compile(r"<a\b[^>]*href=[\"']#(?:main|content|main-content)[\"'][^>]*className=[\"'][^\"']*visually-hidden[^\"']*[\"']|<a\b[^>]*className=[\"'][^\"']*visually-hidden[^\"']*[\"'][^>]*href=[\"']#(?:main|content|main-content)[\"']")
+    for path, text in proj.files.items():
+        if _is_test(path) or not path.endswith((".tsx", ".jsx")):
+            continue
+        for m in rx.finditer(text):
+            out.append(Finding("A11Y009", path, line_of(text, m.start()), "skip link with visually-hidden"))
+    return out
+
+
+def rule_dynamic_params(proj: Project) -> list:
+    out = []
+    for path, text in proj.files.items():
+        if _is_test(path) or not re.search(r"\[[^/\]]+\]/page\.[tj]sx?$", path):
+            continue
+        if "generateStaticParams" in text and not re.search(r"dynamicParams\s*=\s*false", text):
+            m = re.search(r"generateStaticParams", text)
+            out.append(Finding("PERF007", path, line_of(text, m.start()), "generateStaticParams without dynamicParams = false"))
+    return out
+
+
 RULE_FUNCS = [
     regex_rule("DSG001", r"(#667eea|#764ba2|from-(?:indigo|violet|purple|blue)-\d{3}\s+(?:via-\w+-\d{3}\s+)?to-(?:purple|violet|indigo|fuchsia|pink)-\d{3}|linear-gradient\([^)]*#(?:6366f1|8b5cf6|7c3aed|a855f7|667eea)[^)]*\))", re.I, only=_is_ui),
     regex_rule("DSG002", r"bg-clip-text[^\"'`]*text-transparent|text-transparent[^\"'`]*bg-clip-text|-webkit-background-clip\s*:\s*text", only=_is_ui),
@@ -720,6 +778,7 @@ RULE_FUNCS = [
     rule_innerhtml, rule_public_env, rule_token_storage, rule_eval, rule_server_actions, rule_route_handlers, rule_headers, rule_next_config,
     rule_http_urls, rule_secrets, rule_redirect, rule_ssrf, rule_blank, rule_cookies, rule_csp_strings, rule_cors, rule_server_only,
     rule_img_tag, rule_font_link, rule_use_client_page, rule_heavy_imports, rule_effect_fetch, rule_layout_anim,
+    rule_xff_leftmost, rule_formdata_strict, rule_skip_link, rule_dynamic_params,
     rule_long_files, rule_any, rule_console, rule_todo, rule_boundaries,
 ]
 
